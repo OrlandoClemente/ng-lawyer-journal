@@ -1,0 +1,234 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Журнал виїздів до КПЗ</title>
+<style>
+  :root {
+    --bg: #1e1f22;
+    --panel: #2b2d31;
+    --text: #dbdee1;
+    --muted: #949ba4;
+    --accent: #5865f2;
+    --border: #3f4147;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "gg sans", "Segoe UI", system-ui, sans-serif;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; display: grid; gap: 24px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 800px) { .wrap { grid-template-columns: 1fr; } }
+  h1 { grid-column: 1 / -1; margin: 0; font-size: 24px; }
+  .card { background: var(--panel); border-radius: 8px; padding: 20px; }
+  label { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+  .card > label:first-child { margin-top: 0; }
+  input, select {
+    width: 100%; padding: 10px 12px; border-radius: 6px;
+    border: 1px solid var(--border); background: #1e1f22; color: var(--text);
+    font-size: 15px; font-family: inherit;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  select:required:invalid { color: var(--muted); }
+  select option { background: #1e1f22; color: var(--text); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+  .hidden { display: none; }
+  button {
+    margin-top: 18px; padding: 11px 18px; border: 0; border-radius: 6px;
+    background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.1); }
+
+  /* Прев'ю у вигляді звичайного повідомлення Discord */
+  .discord {
+    background: #313338; border-radius: 8px; padding: 16px; margin-bottom: 18px;
+    color: #dbdee1; font-size: 16px; line-height: 1.375;
+    overflow-wrap: anywhere;
+  }
+  .msg > div { min-height: 1.375em; }
+  .msg .h2 { font-size: 1.5em; font-weight: 700; color: #f2f3f5; margin: 6px 0 4px; line-height: 1.375; }
+  .msg .hr { position: relative; height: 1.375em; }
+  .msg .hr::after {
+    content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    height: 3px; width: 22em; max-width: 100%; background: #dbdee1; border-radius: 1px;
+  }
+  .msg .b { font-weight: 700; color: #f2f3f5; }
+  .msg .p { color: #dbdee1; }
+  .msg .sub { font-size: .75em; color: #949ba4; min-height: 0; }
+  .msg img.emoji { height: 1.375em; width: 1.375em; vertical-align: bottom; margin: 0 .1em 0 0; }
+  .msg .h2 img.emoji { height: 1.2em; width: 1.2em; vertical-align: -0.2em; }
+
+  textarea {
+    width: 100%; min-height: 260px; padding: 10px 12px; border-radius: 6px;
+    border: 1px solid var(--border); background: #1e1f22; color: var(--text);
+    font-family: Consolas, monospace; font-size: 13px; resize: vertical;
+  }
+  .ok { color: #3ba55d; font-size: 13px; margin-left: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Журнал виїздів до КПЗ — генератор запису</h1>
+
+  <div class="card">
+    <label for="name">Ім'я та прізвище</label>
+    <input id="name" type="text" autocomplete="off">
+
+    <div class="row">
+      <div>
+        <label for="call">Виклик</label>
+        <input id="call" type="datetime-local">
+      </div>
+      <div>
+        <label for="arrival">Прибуття</label>
+        <input id="arrival" type="datetime-local">
+      </div>
+    </div>
+
+    <label for="place">Місце</label>
+    <select id="place">
+      <option>КПЗ НПУ</option>
+      <option>ІТТ СБУ</option>
+      <option>ІТТ КОРД</option>
+      <option value="__custom">Інше (вписати своє)…</option>
+    </select>
+    <input id="placeCustom" class="hidden" type="text" style="margin-top:8px">
+
+    <label for="client">Клієнт</label>
+    <input id="client" type="text" autocomplete="off">
+
+    <label for="result">Результат</label>
+    <select id="result" required>
+      <option value="" selected disabled hidden>Оберіть результат…</option>
+      <option>Надано правничу допомогу</option>
+      <option>Звільнено особу</option>
+      <option>Викликано прокурора</option>
+      <option>Оформлено заставу</option>
+      <option>Скорочено провадження</option>
+    </select>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="discord"><div class="msg" id="preview"></div></div>
+      <textarea id="output" readonly></textarea>
+      <button id="copy">Копіювати</button><span id="copied" class="ok hidden">Скопійовано ✓</span>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/twemoji.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+
+function fmt(d) {
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtInput(v) {
+  return v ? fmt(new Date(v)) : "";
+}
+function toLocalInput(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const now = new Date();
+$("call").value = toLocalInput(now);
+$("arrival").value = toLocalInput(now);
+
+function collect() {
+  const place = $("place").value === "__custom"
+    ? $("placeCustom").value.trim()
+    : $("place").value;
+  const name = $("name").value.trim();
+  return {
+    lawyer: name ? `${name} (Адвокат)` : "",
+    time: `${fmtInput($("call").value)} / ${fmtInput($("arrival").value)}`,
+    place,
+    client: $("client").value.trim(),
+    result: $("result").value,
+    footer: `Колегія Адвокатів ДВВ штату NG • ${fmt(new Date())}`
+  };
+}
+
+const DIVIDER = "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬";
+
+// Єдине джерело рядків: з них будуються і текст для Discord, і прев'ю
+function buildLines(d) {
+  return [
+    { t: "h2",  v: "⚖️ Журнал виїздів до КПЗ" },
+    { t: "hr",  v: DIVIDER },
+    { t: "gap", v: "" },
+    { t: "b",   v: "👤 Адвокат" },
+    { t: "p",   v: d.lawyer },
+    { t: "gap", v: "" },
+    { t: "b",   v: "🕒 Виклик / прибуття" },
+    { t: "p",   v: d.time },
+    { t: "gap", v: "" },
+    { t: "b",   v: "📍 Місце" },
+    { t: "p",   v: d.place },
+    { t: "gap", v: "" },
+    { t: "b",   v: "🪪 Клієнт" },
+    { t: "p",   v: d.client },
+    { t: "gap", v: "" },
+    { t: "b",   v: "📋 Результат" },
+    { t: "p",   v: d.result },
+    { t: "gap", v: "" },
+    { t: "hr",  v: DIVIDER },
+    { t: "sub", v: d.footer }
+  ];
+}
+
+function toMarkdown(lines) {
+  return lines.map(l => {
+    if (l.t === "h2")  return `## ${l.v}`;
+    if (l.t === "b")   return `**${l.v}**`;
+    if (l.t === "sub") return `-# ${l.v}`;
+    return l.v;
+  }).join("\n");
+}
+
+function toPreview(lines) {
+  // у прев'ю лінія малюється стилями, щоб виглядала суцільною, як у Discord
+  return lines.map(l => `<div class="${l.t}">${l.t === "hr" ? "" : esc(l.v)}</div>`).join("");
+}
+
+function update() {
+  $("placeCustom").classList.toggle("hidden", $("place").value !== "__custom");
+  const lines = buildLines(collect());
+  const prev = $("preview");
+  prev.innerHTML = toPreview(lines);
+  if (window.twemoji) {
+    twemoji.parse(prev, {
+      folder: "svg", ext: ".svg",
+      base: "https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/",
+      className: "emoji"
+    });
+  }
+  $("output").value = toMarkdown(lines);
+}
+
+["name", "call", "arrival", "place", "placeCustom", "client", "result"].forEach(id => {
+  $(id).addEventListener("input", update);
+  $(id).addEventListener("change", update);
+});
+
+$("copy").addEventListener("click", async () => {
+  const ta = $("output");
+  if (!ta.value) return;
+  try { await navigator.clipboard.writeText(ta.value); }
+  catch { ta.select(); document.execCommand("copy"); }
+  $("copied").classList.remove("hidden");
+  setTimeout(() => $("copied").classList.add("hidden"), 1800);
+});
+
+update();
+</script>
+</body>
+</html>
