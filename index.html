@@ -57,14 +57,14 @@
     content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
     height: 3px; width: 22em; max-width: 100%; background: #dbdee1; border-radius: 1px;
   }
-  .msg .b { font-weight: 700; color: #f2f3f5; }
-  .msg .p { color: #dbdee1; }
+  .msg .f { color: #dbdee1; }
+  .msg .f b { font-weight: 700; color: #f2f3f5; }
   .msg .sub { font-size: .75em; color: #949ba4; min-height: 0; }
   .msg img.emoji { height: 1.375em; width: 1.375em; vertical-align: bottom; margin: 0 .1em 0 0; }
   .msg .h2 img.emoji { height: 1.2em; width: 1.2em; vertical-align: -0.2em; }
 
   textarea {
-    width: 100%; min-height: 260px; padding: 10px 12px; border-radius: 6px;
+    width: 100%; min-height: 200px; padding: 10px 12px; border-radius: 6px;
     border: 1px solid var(--border); background: #1e1f22; color: var(--text);
     font-family: Consolas, monospace; font-size: 13px; resize: vertical;
   }
@@ -89,6 +89,9 @@
         <input id="arrival" type="datetime-local">
       </div>
     </div>
+
+    <label for="reason">Причина виклику</label>
+    <input id="reason" type="text" autocomplete="off">
 
     <label for="place">Місце</label>
     <select id="place">
@@ -150,6 +153,7 @@ function collect() {
   return {
     lawyer: name ? `${name} (Адвокат)` : "",
     time: `${fmtInput($("call").value)} / ${fmtInput($("arrival").value)}`,
+    reason: $("reason").value.trim(),
     place,
     client: $("client").value.trim(),
     result: $("result").value,
@@ -164,22 +168,12 @@ function buildLines(d) {
   return [
     { t: "h2",  v: "⚖️ Журнал виїздів до КПЗ" },
     { t: "hr",  v: DIVIDER },
-    { t: "gap", v: "" },
-    { t: "b",   v: "👤 Адвокат" },
-    { t: "p",   v: d.lawyer },
-    { t: "gap", v: "" },
-    { t: "b",   v: "🕒 Виклик / прибуття" },
-    { t: "p",   v: d.time },
-    { t: "gap", v: "" },
-    { t: "b",   v: "📍 Місце" },
-    { t: "p",   v: d.place },
-    { t: "gap", v: "" },
-    { t: "b",   v: "🪪 Клієнт" },
-    { t: "p",   v: d.client },
-    { t: "gap", v: "" },
-    { t: "b",   v: "📋 Результат" },
-    { t: "p",   v: d.result },
-    { t: "gap", v: "" },
+    { t: "f",   k: "👤 Адвокат",           v: d.lawyer },
+    { t: "f",   k: "🕒 Виклик / прибуття", v: d.time },
+    { t: "f",   k: "📝 Причина виклику",   v: d.reason },
+    { t: "f",   k: "📍 Місце",             v: d.place },
+    { t: "f",   k: "🪪 Клієнт",            v: d.client },
+    { t: "f",   k: "📋 Результат",         v: d.result },
     { t: "hr",  v: DIVIDER },
     { t: "sub", v: d.footer }
   ];
@@ -188,15 +182,18 @@ function buildLines(d) {
 function toMarkdown(lines) {
   return lines.map(l => {
     if (l.t === "h2")  return `## ${l.v}`;
-    if (l.t === "b")   return `**${l.v}**`;
     if (l.t === "sub") return `-# ${l.v}`;
+    if (l.t === "f")   return `**${l.k}:** ${l.v}`.trimEnd();
     return l.v;
   }).join("\n");
 }
 
 function toPreview(lines) {
-  // у прев'ю лінія малюється стилями, щоб виглядала суцільною, як у Discord
-  return lines.map(l => `<div class="${l.t}">${l.t === "hr" ? "" : esc(l.v)}</div>`).join("");
+  return lines.map(l => {
+    if (l.t === "hr") return `<div class="hr"></div>`;
+    if (l.t === "f")  return `<div class="f"><b>${esc(l.k)}:</b> ${esc(l.v)}</div>`;
+    return `<div class="${l.t}">${esc(l.v)}</div>`;
+  }).join("");
 }
 
 function update() {
@@ -214,7 +211,7 @@ function update() {
   $("output").value = toMarkdown(lines);
 }
 
-["name", "call", "arrival", "place", "placeCustom", "client", "result"].forEach(id => {
+["name", "call", "arrival", "reason", "place", "placeCustom", "client", "result"].forEach(id => {
   $(id).addEventListener("input", update);
   $(id).addEventListener("change", update);
 });
